@@ -10,6 +10,7 @@ import { OnChangePlugin } from "@lexical/react/LexicalOnChangePlugin";
 import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
 import { CleanupPlugin, contentNodes, contentTheme, LegacyHtmlPlugin } from "./content";
 import ImagePlugin from "./ImagePlugin";
+import OpenLinkPlugin from "./OpenLinkPlugin";
 import ToolbarPlugin from "./ToolbarPlugin";
 
 export interface RichTextEditorProps {
@@ -50,6 +51,7 @@ export default function RichTextEditor({ content, legacyHtml, images, editorRef,
       <CleanupPlugin />
       {!content && legacyHtml && <LegacyHtmlPlugin html={legacyHtml} />}
       <ImagePlugin images={images} />
+      <OpenLinkPlugin />
       <EditorRefPlugin editorRef={editorRef} />
       <OnChangePlugin ignoreSelectionChange onChange={onChange} />
     </LexicalComposer>

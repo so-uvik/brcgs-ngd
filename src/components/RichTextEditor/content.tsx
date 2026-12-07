@@ -1,0 +1,94 @@
+import { useEffect } from "react";
+import {
+  $getRoot,
+  $insertNodes,
+  $setSelection,
+  HISTORY_MERGE_TAG,
+  IS_BOLD,
+  IS_ITALIC,
+  IS_UNDERLINE,
+  ParagraphNode,
+  TextNode,
+  type EditorThemeClasses,
+} from "lexical";
+import { $generateNodesFromDOM } from "@lexical/html";
+import { LinkNode } from "@lexical/link";
+import { ListItemNode, ListNode } from "@lexical/list";
+import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
+import { mergeRegister } from "@lexical/utils";
+import { ImageNode } from "./ImageNode";
+
+/** Shared by the editor and the viewer, so users see exactly what the admin saw. */
+export const contentNodes = [ListNode, ListItemNode, LinkNode, ImageNode];
+
+export const contentTheme: EditorThemeClasses = {
+  paragraph: "mb-3",
+  list: {
+    ul: "mb-3 ml-6 list-disc",
+    ol: "mb-3 ml-6 list-decimal",
+    nested: { listitem: "list-none" },
+  },
+  link: "text-primary underline underline-offset-4",
+  text: { bold: "font-bold", italic: "italic", underline: "underline" },
+};
+
+const ALLOWED_TEXT_FORMATS = IS_BOLD | IS_ITALIC | IS_UNDERLINE;
+
+function isExternal(url: string) {
+  try {
+    const parsed = new URL(url, window.location.href);
+    return /^https?:$/.test(parsed.protocol) && parsed.origin !== window.location.origin;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Keeps content within what the toolbar offers, however it got in (typed, pasted or old HTML):
+ * removes other text formats, inline styles (colours, fonts) and paragraph alignment, and makes
+ * links to other sites open in a new tab. Unsupported blocks such as headings already become
+ * paragraphs, because their nodes aren't registered.
+ */
+export function CleanupPlugin() {
+  const [editor] = useLexicalComposerContext();
+  useEffect(
+    () =>
+      mergeRegister(
+        editor.registerNodeTransform(TextNode, (node) => {
+          if (node.getFormat() & ~ALLOWED_TEXT_FORMATS) node.setFormat(node.getFormat() & ALLOWED_TEXT_FORMATS);
+          if (node.getStyle()) node.setStyle("");
+        }),
+        editor.registerNodeTransform(ParagraphNode, (node) => {
+          if (node.getFormatType()) node.setFormat("");
+          if (node.getIndent()) node.setIndent(0);
+        }),
+        editor.registerNodeTransform(LinkNode, (node) => {
+          const external = isExternal(node.getURL());
+          const [target, rel] = external ? ["_blank", "noopener noreferrer"] : [null, null];
+          if (node.getTarget() !== target) node.setTarget(target);
+          if (node.getRel() !== rel) node.setRel(rel);
+        }),
+      ),
+    [editor],
+  );
+  return null;
+}
+
+/** Fills the editor from a page's old HTML. Must come after CleanupPlugin, so the cleanup applies. */
+export function LegacyHtmlPlugin({ html }: { html: string }) {
+  const [editor] = useLexicalComposerContext();
+  useEffect(() => {
+    editor.update(
+      () => {
+        const nodes = $generateNodesFromDOM(editor, new DOMParser().parseFromString(html, "text/html"));
+        const root = $getRoot();
+        root.clear().select();
+        $insertNodes(nodes);
+        $setSelection(null);
+      },
+      // Not undoable, and doesn't count as an unsaved change.
+      { tag: HISTORY_MERGE_TAG },
+    );
+  }, [editor, html]);
+  return null;
+}

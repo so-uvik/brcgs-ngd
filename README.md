@@ -1,0 +1,77 @@
+# Home page editor
+
+Admins edit each role's Home tab in **Administration → Home Page**: clicking a page's title opens a
+Sheet with a notice banner field and a Lexical rich text editor. Saving publishes straight away;
+users see it on the Home tab after a refresh.
+
+## Run it
+
+```
+npm install --ignore-scripts --legacy-peer-deps
+npm run dev
+```
+
+`--ignore-scripts` skips the husky `prepare` script, which expects the real repo's folders.
+There is no backend: a placeholder in the browser answers the home page calls and forgets everything
+on refresh.
+
+Tests for the save request: `node --test src/views/Administration/HomePage/http/buildSaveForm.test.ts`
+
+## What to copy into the real repo
+
+New:
+- `src/components/RichTextEditor/` – editor, read-only viewer, image node, toolbar.
+- `src/components/ui/` – shadcn alert-dialog, button, input, label, checkbox, dialog, sheet, toggle (skip any you already have).
+- `src/views/Administration/HomePage/EditHomePageSheet/`
+- `src/views/Administration/HomePage/http/homePageApi.ts`, `buildSaveForm.ts` (+ its test)
+- `src/views/Administration/HomePage/http/fakeHomePageBackend.ts` – development only; delete it and its
+  import in `homePageApi.ts` once the endpoints below exist.
+
+Changed:
+- `src/components/Api/BackendService.ts` – `HOME_PAGE` on DashboardService.
+- `src/views/Administration/HomePage/index.tsx` – `edit/:id` route for the Sheet.
+- `src/views/Administration/HomePage/DashboardTable/index.tsx` – `<Outlet />` for the Sheet.
+- `.../DashboardTable/models/HomePageColumns.tsx` – the title links to `edit/:id`.
+- `src/views/HomeManagement/Index.tsx` – shows the content with the viewer instead of raw HTML.
+- `package.json` – adds `@lexical/link`, `@lexical/list`, `@lexical/utils` and `sonner`; TypeScript 7.
+
+The snackbar uses `toast.success()` from `sonner`; the real app's `<Toaster />` shows it.
+
+Stand-ins for files this folder doesn't have (don't copy these): `src/App.tsx`, `src/main.tsx`,
+`src/components/Api/Axios.ts`, `ContentPage`, `Paths`, `Common/Tab`, `Common/hyperlinks`, `DataTable`,
+`Authentication/Auth.ts`, `PublicDirectory/components/LoadingOverlay.tsx`, `Dashboard/DashboardTable`,
+`DashboardNew`, `DashboardEdit`, `HomePageRow.ts`, `getAdminHomePageDetailed.ts`, and the Vite/TS config.
+
+## Backend contract (ASP.NET, to build)
+
+All under `DashboardService/api/HomePage`.
+
+**`GET /{id}`** (admin) and **`GET /mine`** (the signed-in user's page) return:
+
+```json
+{ "title": "…", "content": { "root": … } | null, "notice": "…", "legacyHtml": "…" | null }
+```
+
+- `content` is Lexical JSON. Before returning it, give each `image` node a `src`: a read-only SAS URL
+  for its blob, valid for about an hour (requests use a bearer token, so `<img>` can't authenticate).
+- `legacyHtml` is the page's old HTML, only while `content` is null. The frontend converts it and moves
+  the `#notice-banner` text into the notice field.
+
+**`PUT /{id}`** – `multipart/form-data`:
+- `content`: Lexical JSON as a string. Each image node has either `assetId` (already stored) or
+  `upload` naming a file part (new). `src` is never sent.
+- `notice`: plain text, "" for none.
+- `image-1`, `image-2`, …: the new files.
+
+On save:
+1. Check each file: PNG or JPEG by its first bytes, at most 5 MB; every `upload` has a part. Put
+   `[RequestSizeLimit(15_000_000)]` on the action.
+2. Read the page's current content and list its `assetId`s. Reject any `assetId` in the new content
+   that isn't in that list, so a page can't point at someone else's blob.
+3. Upload the new files to blob storage and replace each `upload` with its new `assetId`.
+4. Save the content and notice. If this fails, delete the blobs from step 3.
+5. Then delete the blobs the old content had and the new one doesn't. Doing it last means a failure
+   leaves an unused blob, never a page with a missing image.
+6. Optional: a nightly job deletes blobs no page refers to that are over a day old.
+
+`fakeHomePageBackend.ts` follows these steps, so it can be read as a reference.

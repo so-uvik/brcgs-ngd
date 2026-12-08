@@ -12,7 +12,7 @@ const AdminHomePageTable = () => (
       fetchData={() =>
         getAdminHomePageDetailed().then((homePages) =>
           homePages.map((page) => ({
-            id: page.homePageId,
+            id: page.homepageId,
             title: page.title,
             description: page.description,
             roles: page.roles.map((role)=> getRoleLabel(role)).join(", "),

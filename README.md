@@ -30,7 +30,10 @@ New:
 Changed:
 - `src/components/Api/BackendService.ts` – `HOME_PAGE` on DashboardService.
 - `src/views/Administration/HomePage/index.tsx` – `edit/:id` route for the Sheet.
-- `src/views/Administration/HomePage/DashboardTable/index.tsx` – `<Outlet />` for the Sheet.
+- `src/views/Administration/HomePage/DashboardTable/index.tsx` – `<Outlet />` for the Sheet, and each row's
+  `id` from `homepageId` (lowercase "p", as the real list returns it). Replace the whole file: it no longer
+  calls a `getHomePageColumns` function.
+- `.../DashboardTable/models/HomePageRow.ts` – adds `id` (a GUID string).
 - `.../DashboardTable/models/HomePageColumns.tsx` – the title is a React Router `Link` to `edit/:id`
   (the repo's `LinkText` doesn't navigate there).
 - `src/views/HomeManagement/Index.tsx` – shows the content with the viewer instead of raw HTML.
@@ -43,7 +46,7 @@ The snackbar uses `toast.success()` from `sonner`; the real app's `<Toaster />` 
 Stand-ins for files this folder doesn't have (don't copy these): `src/App.tsx`, `src/main.tsx`,
 `ContentPage`, `Paths`, `Common/Tab`, `DataTable`, `Authentication/Auth.ts`,
 `PublicDirectory/components/LoadingOverlay.tsx`, `Dashboard/DashboardTable`, `DashboardNew`, `DashboardEdit`,
-`HomePageRow.ts`, `getAdminHomePageDetailed.ts`, the Vite/TS config, and what the real `Api/Axios.ts`
+`getAdminHomePageDetailed.ts`, the Vite/TS config, and what the real `Api/Axios.ts`
 imports: `Api/ContentType.ts`, `Api/HttpStatus.ts`, `Api/getErrorMessage.ts`, `components/App/App.ts`,
 `store/error/actions/setError.ts`.
 

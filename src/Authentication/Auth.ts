@@ -8,3 +8,10 @@ const ROLE_LABELS: Record<string, string> = {
 export function getRoleLabel(role: string): string {
   return ROLE_LABELS[role] ?? role;
 }
+
+// Axios.ts only calls these on /private pages, which this folder doesn't have.
+export async function getAccessToken(): Promise<string> {
+  return "dev-token";
+}
+
+export async function verifyAuth(): Promise<void> {}

@@ -45,5 +45,8 @@ export async function getMyHomePage(): Promise<HomePage> {
 
 /** Saves the page; it goes live straight away. See buildSaveForm for the request body. */
 export async function saveHomePage(id: string, content: SerializedEditorState, notice: string, images: Map<string, File>) {
-  await axiosApi.put(`${HOME_PAGE}/${id}`, buildSaveForm(content, notice, images));
+  // axiosApi defaults to JSON, which makes axios turn FormData into JSON and drop the image files.
+  await axiosApi.put(`${HOME_PAGE}/${id}`, buildSaveForm(content, notice, images), {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
 }

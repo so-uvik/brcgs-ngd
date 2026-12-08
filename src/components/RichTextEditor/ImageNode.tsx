@@ -121,7 +121,8 @@ function ImageComponent({ nodeKey, ...image }: { nodeKey: NodeKey; src: string; 
       ref={ref}
       {...image}
       draggable={false}
-      className={`inline-block h-auto max-w-full ${isSelected ? "outline-2 outline-offset-2 outline-ring" : ""}`}
+      // block: each image sits on its own line, never beside text or another image.
+      className={`my-2 block h-auto max-w-full ${isSelected ? "outline-2 outline-offset-2 outline-ring" : ""}`}
     />
   );
 }

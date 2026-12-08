@@ -54,18 +54,21 @@ const HOME_PAGE = BackendServices.DASHBOARD_SERVICE.HOME_PAGE;
 if (import.meta.env.DEV) {
   const mock = new MockAdapter(axiosApi, { onNoMatch: "passthrough", delayResponse: 400 });
 
-  // shortcut: every user gets page 1; the backend picks the page for the user's role.
-  mock.onGet(`${HOME_PAGE}/mine`).reply(() => [200, withImageUrls(pages.get("1")!)]);
+  // Ids come from the real admin list, so any id gets a page; one not seen before starts empty.
+  const pageFor = (url: string): [string, HomePage] => {
+    const id = decodeURIComponent(url.split("/").pop()!);
+    if (!pages.has(id)) pages.set(id, { title: `Home page ${id}`, content: null, notice: "", legacyHtml: null });
+    return [id, pages.get(id)!];
+  };
 
-  mock.onGet(new RegExp(`${HOME_PAGE}/(\\d+)$`)).reply((config) => {
-    const page = pages.get(config.url!.split("/").pop()!);
-    return page ? [200, withImageUrls(page)] : [404];
-  });
+  // shortcut: the Home tab shows the page saved last (page 1 until then); the backend picks the page for the user's role.
+  let lastSavedId = "1";
+  mock.onGet(`${HOME_PAGE}/mine`).reply(() => [200, withImageUrls(pages.get(lastSavedId)!)]);
 
-  mock.onPut(new RegExp(`${HOME_PAGE}/(\\d+)$`)).reply((config) => {
-    const id = config.url!.split("/").pop()!;
-    const page = pages.get(id);
-    if (!page) return [404];
+  mock.onGet(new RegExp(`${HOME_PAGE}/[^/]+$`)).reply((config) => [200, withImageUrls(pageFor(config.url!)[1])]);
+
+  mock.onPut(new RegExp(`${HOME_PAGE}/[^/]+$`)).reply((config) => {
+    const [id, page] = pageFor(config.url!);
     const form = config.data as FormData;
     const content = JSON.parse(form.get("content") as string) as SerializedEditorState;
     const before = new Set(imageNodes(page.content).map((node) => node.assetId));
@@ -91,6 +94,7 @@ if (import.meta.env.DEV) {
     }
 
     pages.set(id, { ...page, content, notice: String(form.get("notice") ?? ""), legacyHtml: null });
+    lastSavedId = id;
     // Only after the content is saved, delete the images it no longer uses.
     const after = new Set(imageNodes(content).map((node) => node.assetId));
     before.forEach((assetId) => {

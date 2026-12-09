@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useCallback, useState } from "react";
 import { Outlet } from "react-router-dom";
 import DataTable from "../../../../components/DataTable";
+import Toast from "../../../../components/Toast";
 import HomePageRow from "./models/HomePageRow";
 import homePageColumns from "./models/HomePageColumns";
 import getAdminHomePageDetailed from "../http/getAdminHomePageDetailed";
@@ -24,9 +25,24 @@ const AdminHomePageTable = () => (
         searchField: { enable: false }, 
       }}
     ></DataTable>
-    {/* The edit sheet, when its route is open. */}
-    <Outlet />
+    <EditSheetOutlet />
   </div>
 );
+
+/**
+ * The edit sheet, when its route is open, and its "saved" toast, which must outlive the sheet.
+ * Its own component so a toast doesn't re-render (and refetch) the table.
+ */
+const EditSheetOutlet = () => {
+  const [saved, setSaved] = useState<string | null>(null);
+  // Stable, as Toast re-shows its message whenever `close` changes.
+  const closeSaved = useCallback(() => setSaved(null), []);
+  return (
+    <>
+      <Outlet context={setSaved} />
+      <Toast open={saved !== null} message={saved ?? ""} close={closeSaved} />
+    </>
+  );
+};
 
 export default AdminHomePageTable;

@@ -1,5 +1,5 @@
 import { NavLink, Route, Routes } from "react-router-dom";
-import { Toaster } from "sonner";
+import { Toaster } from "@/components/ui/toast";
 import HomeManagement from "./views/HomeManagement/Index";
 import Administration from "./views/Administration";
 import { PATH_ADMINISTRATION } from "./components/Paths/paths";

@@ -21,7 +21,7 @@ Tests for the save request: `node --test src/views/Administration/HomePage/http/
 
 New:
 - `src/components/RichTextEditor/` – editor, read-only viewer, image node, toolbar.
-- `src/components/ui/` – shadcn alert-dialog, button, input, label, checkbox, dialog, sheet, toggle (skip any you already have).
+- `src/components/ui/` – shadcn alert-dialog, button, input, label, checkbox, dialog, sheet, toast, toggle (skip any you already have).
 - `src/views/Administration/HomePage/EditHomePageSheet/`
 - `src/views/Administration/HomePage/http/homePageApi.ts`, `buildSaveForm.ts` (+ its test)
 - `src/views/Administration/HomePage/http/fakeHomePageBackend.ts` – development only; delete it and its
@@ -39,9 +39,9 @@ Changed:
 - `src/views/HomeManagement/Index.tsx` – shows the content with the viewer instead of raw HTML.
 - `homePageApi.ts` sends the save as `multipart/form-data`: `axiosApi` defaults to JSON, and axios would
   otherwise turn the form into JSON and drop the image files.
-- `package.json` – adds `@lexical/link`, `@lexical/list`, `@lexical/utils` and `sonner`; TypeScript 7.
+- `package.json` – adds `@lexical/link`, `@lexical/list` and `@lexical/utils`; TypeScript 7.
 
-The snackbar uses `toast.success()` from `sonner`; the real app's `<Toaster />` shows it.
+Messages use the app's `Toast` component (`components/Toast`). The "saved" one is shown by the Home Page table, passed up through `<Outlet context>`, because the editor closes as it saves.
 
 Stand-ins for files this folder doesn't have (don't copy these): `src/App.tsx`, `src/main.tsx`,
 `ContentPage`, `Paths`, `Common/Tab`, `DataTable`, `Authentication/Auth.ts`,

@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { useCallback, useEffect, useState } from "react";
+import Toast from "../Toast";
 import {
   $getNodeByKey,
   $getRoot,
@@ -33,16 +33,10 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 type NewImage = { file: File; src: string; width: number; height: number };
 type AltRequest = { src: string; alt: string; isNew: boolean };
 
-/** Null, after telling the admin why, when the file can't be added. The backend checks the same rules. */
-async function readImage(file: File): Promise<NewImage | null> {
-  if (!IMAGE_TYPES.includes(file.type)) {
-    toast.error(`“${file.name}” can't be added. Only PNG and JPEG images are allowed.`);
-    return null;
-  }
-  if (file.size > MAX_IMAGE_BYTES) {
-    toast.error(`“${file.name}” is larger than 5 MB.`);
-    return null;
-  }
+/** The image, or why the file can't be added. The backend checks the same rules. */
+async function readImage(file: File): Promise<NewImage | string> {
+  if (!IMAGE_TYPES.includes(file.type)) return `“${file.name}” can't be added. Only PNG and JPEG images are allowed.`;
+  if (file.size > MAX_IMAGE_BYTES) return `“${file.name}” is larger than 5 MB.`;
   try {
     // Decoding also catches a file that's been renamed to .png but isn't an image.
     const bitmap = await createImageBitmap(file);
@@ -50,8 +44,7 @@ async function readImage(file: File): Promise<NewImage | null> {
     bitmap.close();
     return image;
   } catch {
-    toast.error(`“${file.name}” couldn't be read as an image.`);
-    return null;
+    return `“${file.name}” couldn't be read as an image.`;
   }
 }
 
@@ -63,6 +56,9 @@ export default function ImagePlugin({ images }: { images: Map<string, File> }) {
   const [editor] = useLexicalComposerContext();
   const [waiting, setWaiting] = useState<NewImage[]>([]);
   const [editing, setEditing] = useState<{ key: NodeKey; src: string; alt: string } | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  // Stable, as Toast re-shows its message whenever `close` changes.
+  const closeProblem = useCallback(() => setProblem(null), []);
 
   useEffect(
     () =>
@@ -71,7 +67,9 @@ export default function ImagePlugin({ images }: { images: Map<string, File> }) {
           ADD_IMAGES_COMMAND,
           (files) => {
             Promise.all(files.map(readImage)).then((read) => {
-              const added = read.filter((image) => image !== null);
+              const problems = read.filter((result) => typeof result === "string");
+              if (problems.length) setProblem(problems.join(" "));
+              const added = read.filter((result) => typeof result !== "string");
               setWaiting((current) => [...current, ...added]);
             });
             return true;
@@ -112,7 +110,6 @@ export default function ImagePlugin({ images }: { images: Map<string, File> }) {
 
   const next = waiting[0];
   const request: AltRequest | null = editing ? { ...editing, isNew: false } : next ? { src: next.src, alt: "", isNew: true } : null;
-  if (!request) return null;
 
   const save = (alt: string) => {
     if (editing) {
@@ -137,7 +134,12 @@ export default function ImagePlugin({ images }: { images: Map<string, File> }) {
     setWaiting((current) => current.slice(1));
   };
 
-  return <AltTextDialog key={request.src} request={request} onSave={save} onCancel={cancel} />;
+  return (
+    <>
+      <Toast open={problem !== null} message={problem ?? ""} type="error" close={closeProblem} />
+      {request && <AltTextDialog key={request.src} request={request} onSave={save} onCancel={cancel} />}
+    </>
+  );
 }
 
 function AltTextDialog({ request, onSave, onCancel }: { request: AltRequest; onSave: (alt: string) => void; onCancel: () => void }) {

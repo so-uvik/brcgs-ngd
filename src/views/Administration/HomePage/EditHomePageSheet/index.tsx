@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { toast } from "sonner";
+import { useNavigate, useOutletContext, useParams } from "react-router-dom";
 import type { LexicalEditor } from "lexical";
 import {
   AlertDialog,
@@ -23,6 +22,8 @@ import { getHomePage, saveHomePage, type HomePage } from "../http/homePageApi";
 /** Opened by the route `edit/:id` under the Home Page table. */
 export default function EditHomePageSheet() {
   const { id = "" } = useParams();
+  // From the table's <Outlet>: the table shows the toast, as this sheet closes on save.
+  const showSaved = useOutletContext<(message: string) => void>();
   const navigate = useNavigate();
   const [page, setPage] = useState<HomePage | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -66,13 +67,15 @@ export default function EditHomePageSheet() {
     setSaveFailed(false);
     try {
       await saveHomePage(id, editorRef.current.getEditorState().toJSON(), notice.trim(), images);
-      toast.success(`“${page!.title}” saved. Users see it after refreshing.`);
-      leave();
     } catch (error) {
       console.error("Saving the home page failed", error);
       setSaveFailed(true);
       setSaving(false);
+      return;
     }
+    // Outside the try: only a failed request may show "Saving failed".
+    showSaved(`“${page!.title}” saved. Users see it after refreshing.`);
+    leave();
   };
 
   const changed = () => {

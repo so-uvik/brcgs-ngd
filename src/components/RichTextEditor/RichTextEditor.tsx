@@ -8,6 +8,7 @@ import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
 import { ListPlugin } from "@lexical/react/LexicalListPlugin";
 import { OnChangePlugin } from "@lexical/react/LexicalOnChangePlugin";
 import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
+import ColumnsPlugin from "./ColumnsPlugin";
 import { CleanupPlugin, contentNodes, contentTheme, LegacyHtmlPlugin } from "./content";
 import ImagePlugin from "./ImagePlugin";
 import OpenLinkPlugin from "./OpenLinkPlugin";
@@ -32,7 +33,8 @@ export default function RichTextEditor({ content, legacyHtml, images, editorRef,
       initialConfig={{
         namespace: "HomePageEditor",
         nodes: contentNodes,
-        theme: contentTheme,
+        // Dashed outlines show where the columns are while editing; the Home tab has none.
+        theme: { ...contentTheme, column: "outline-1 outline-offset-4 outline-dashed outline-border" },
         editorState: content ? JSON.stringify(content) : undefined,
         onError: (error) => {
           throw error;
@@ -52,6 +54,7 @@ export default function RichTextEditor({ content, legacyHtml, images, editorRef,
       <CleanupPlugin />
       {!content && legacyHtml && <LegacyHtmlPlugin html={legacyHtml} />}
       <ImagePlugin images={images} />
+      <ColumnsPlugin />
       <OpenLinkPlugin />
       <EditorRefPlugin editorRef={editorRef} />
       <OnChangePlugin ignoreSelectionChange onChange={onChange} />

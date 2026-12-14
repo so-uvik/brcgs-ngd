@@ -1,7 +1,9 @@
 import { useEffect } from "react";
 import {
+  $createParagraphNode,
   $getRoot,
   $insertNodes,
+  $isRootNode,
   $setSelection,
   HISTORY_MERGE_TAG,
   IS_BOLD,
@@ -16,12 +18,13 @@ import { LinkNode } from "@lexical/link";
 import { ListItemNode, ListNode } from "@lexical/list";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { HeadingNode } from "@lexical/rich-text";
-import { mergeRegister } from "@lexical/utils";
+import { $unwrapNode, mergeRegister } from "@lexical/utils";
+import { $isColumnNode, $isColumnsNode, $removeColumns, ColumnNode, ColumnsNode } from "./ColumnsNode";
 import { allowedTextStyle } from "./fontSize";
 import { ImageNode } from "./ImageNode";
 
 /** Shared by the editor and the viewer, so users see exactly what the admin saw. */
-export const contentNodes = [HeadingNode, ListNode, ListItemNode, LinkNode, ImageNode];
+export const contentNodes = [HeadingNode, ListNode, ListItemNode, LinkNode, ImageNode, ColumnsNode, ColumnNode];
 
 export const contentTheme: EditorThemeClasses = {
   paragraph: "mb-3",
@@ -37,6 +40,9 @@ export const contentTheme: EditorThemeClasses = {
   },
   link: "text-primary underline underline-offset-4",
   text: { bold: "font-bold", italic: "italic", underline: "underline" },
+  columns: "mb-3 grid gap-6",
+  // The shaded panel colour of the site's current home page.
+  columnShaded: "bg-[#f7f7f2] p-4",
 };
 
 const ALLOWED_TEXT_FORMATS = IS_BOLD | IS_ITALIC | IS_UNDERLINE;
@@ -53,7 +59,8 @@ function isExternal(url: string) {
 /**
  * Keeps content within what the toolbar offers, however it got in (typed, pasted or old HTML):
  * removes other text formats, inline styles other than a font size (colours, fonts), and block
- * alignment; turns headings 4–6 into heading 3; and makes links to other sites open in a new tab.
+ * alignment; turns headings 4–6 into heading 3; makes links to other sites open in a new tab; and keeps
+ * columns as two columns at the top level (pasted inside a column, or left with one, they become plain content).
  * Other unsupported blocks, such as quotes, already become paragraphs: their nodes aren't registered.
  */
 export function CleanupPlugin() {
@@ -80,6 +87,14 @@ export function CleanupPlugin() {
           const [target, rel] = external ? ["_blank", "noopener noreferrer"] : [null, null];
           if (node.getTarget() !== target) node.setTarget(target);
           if (node.getRel() !== rel) node.setRel(rel);
+        }),
+        editor.registerNodeTransform(ColumnsNode, (node) => {
+          const columns = node.getChildren();
+          if (!$isRootNode(node.getParent()) || columns.length !== 2 || !columns.every($isColumnNode)) $removeColumns(node);
+        }),
+        editor.registerNodeTransform(ColumnNode, (node) => {
+          if (!$isColumnsNode(node.getParent())) $unwrapNode(node);
+          else if (node.isEmpty()) node.append($createParagraphNode());
         }),
       ),
     [editor],

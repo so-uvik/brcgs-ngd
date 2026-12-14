@@ -15,12 +15,12 @@ npm run dev
 There is no backend: a placeholder in the browser answers the home page calls and forgets everything
 on refresh.
 
-Tests (the save request and the font-size rule): `node --test src/views/Administration/HomePage/http/buildSaveForm.test.ts src/components/RichTextEditor/fontSize.test.ts`
+Tests (the save request, the font-size rule and the column width rule): `node --test src/views/Administration/HomePage/http/buildSaveForm.test.ts src/components/RichTextEditor/fontSize.test.ts src/components/RichTextEditor/ColumnsNode.test.ts`
 
 ## What to copy into the real repo
 
 New:
-- `src/components/RichTextEditor/` – editor, read-only viewer, image node, toolbar (text style Normal/Heading 1–3, font-size dial 8–72 px, bold/italic/underline, lists, link, image).
+- `src/components/RichTextEditor/` – editor, read-only viewer, image node, columns, toolbar (text style Normal/Heading 1–3, font-size dial 8–72 px, bold/italic/underline, lists, link, image, two columns with a width dial of 15–85% and an optional shaded background).
 - `src/components/ui/` – shadcn alert-dialog, button, input, label, checkbox, dialog, select, sheet, toast, toggle (skip any you already have).
 - `src/views/Administration/HomePage/EditHomePageSheet/`
 - `src/views/Administration/HomePage/http/homePageApi.ts`, `buildSaveForm.ts` (+ its test)
@@ -67,7 +67,8 @@ All under `DashboardService/api/HomePage`.
 
 **`PUT /{id}`** – `multipart/form-data`:
 - `content`: Lexical JSON as a string. Each image node has either `assetId` (already stored) or
-  `upload` naming a file part (new). `src` is never sent.
+  `upload` naming a file part (new). `src` is never sent. Look for image nodes at any depth: they can
+  sit inside lists and columns.
 - `notice`: plain text, "" for none.
 - `image-1`, `image-2`, …: the new files.
 

@@ -20,15 +20,17 @@ import { INSERT_ORDERED_LIST_COMMAND, INSERT_UNORDERED_LIST_COMMAND, ListNode, R
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { $createHeadingNode, $isHeadingNode } from "@lexical/rich-text";
 import { $getSelectionStyleValueForProperty, $patchStyleText, $setBlocksType } from "@lexical/selection";
-import { $findMatchingParent, $getNearestNodeOfType, mergeRegister } from "@lexical/utils";
+import { $findMatchingParent, $getNearestNodeOfType, $insertNodeToNearestRoot, mergeRegister } from "@lexical/utils";
 import {
   ArrowClockwiseIcon,
   ArrowCounterClockwiseIcon,
+  ColumnsIcon,
   ImageIcon,
   LinkIcon,
   ListBulletsIcon,
   ListNumbersIcon,
   MinusIcon,
+  PaintBucketIcon,
   PlusIcon,
   TextBIcon,
   TextItalicIcon,
@@ -38,6 +40,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Toggle } from "@/components/ui/toggle";
+import {
+  $createColumnNode,
+  $createColumnsNode,
+  $isColumnNode,
+  $isColumnsNode,
+  $removeColumns,
+  columnWidth,
+  MAX_COLUMN_WIDTH,
+  MIN_COLUMN_WIDTH,
+} from "./ColumnsNode";
 import { MAX_FONT_SIZE, MIN_FONT_SIZE } from "./fontSize";
 import { $isImageNode } from "./ImageNode";
 import { ADD_IMAGES_COMMAND, EDIT_IMAGE_ALT_COMMAND, IMAGE_TYPES } from "./ImagePlugin";
@@ -64,6 +76,8 @@ type ToolbarState = {
   link: string | null;
   /** The image that's selected on its own. */
   image: NodeKey | null;
+  /** The column the cursor (or selected image) is in: its width in %, and whether it's shaded. */
+  column: { width: number; shaded: boolean } | null;
 };
 
 const EMPTY: ToolbarState = {
@@ -75,7 +89,22 @@ const EMPTY: ToolbarState = {
   list: null,
   link: null,
   image: null,
+  column: null,
 };
+
+function $selectedColumn() {
+  const node = $getSelection()?.getNodes()[0];
+  return node ? $findMatchingParent(node, $isColumnNode) : null;
+}
+
+function $columnState(): ToolbarState["column"] {
+  const column = $selectedColumn();
+  const columns = column?.getParent();
+  if (!column || !$isColumnsNode(columns)) return null;
+  // The node keeps the left column's width; the right column has the rest.
+  const width = column.getIndexWithinParent() === 0 ? columns.getWidth() : 100 - columns.getWidth();
+  return { width, shaded: column.isShaded() };
+}
 
 export default function ToolbarPlugin() {
   const [editor] = useLexicalComposerContext();
@@ -94,7 +123,11 @@ export default function ToolbarPlugin() {
             const selection = $getSelection();
             if ($isNodeSelection(selection)) {
               const [node, ...others] = selection.getNodes();
-              return setState({ ...EMPTY, image: $isImageNode(node) && others.length === 0 ? node.getKey() : null });
+              return setState({
+                ...EMPTY,
+                image: $isImageNode(node) && others.length === 0 ? node.getKey() : null,
+                column: $columnState(),
+              });
             }
             if (!$isRangeSelection(selection)) return setState(EMPTY);
             const anchor = selection.anchor.getNode();
@@ -114,6 +147,7 @@ export default function ToolbarPlugin() {
               list: listType === "bullet" || listType === "number" ? listType : null,
               link: $findMatchingParent(anchor, $isLinkNode)?.getURL() ?? null,
               image: null,
+              column: $columnState(),
             });
           }),
         ),
@@ -129,6 +163,11 @@ export default function ToolbarPlugin() {
   // What's typed in the dial, until Enter or leaving the box applies it.
   const [sizeDraft, setSizeDraft] = useState("");
   useEffect(() => setSizeDraft(state.fontSize), [state.fontSize]);
+
+  // The same for the column width dial.
+  const columnWidthNow = state.column ? String(state.column.width) : "";
+  const [widthDraft, setWidthDraft] = useState("");
+  useEffect(() => setWidthDraft(columnWidthNow), [columnWidthNow]);
 
   const format = (type: TextFormatType) => editor.dispatchCommand(FORMAT_TEXT_COMMAND, type);
 
@@ -146,6 +185,37 @@ export default function ToolbarPlugin() {
       if (selection) $patchStyleText(selection, { "font-size": `${px}px` });
     });
   };
+
+  // Pressed while the cursor is in columns, like the list buttons: pressing it then removes the columns, keeping their content.
+  const toggleColumns = () => {
+    editor.update(() => {
+      const columns = $selectedColumn()?.getParent();
+      if ($isColumnsNode(columns)) return $removeColumns(columns);
+      const left = $createColumnNode().append($createParagraphNode());
+      const right = $createColumnNode().append($createParagraphNode());
+      $insertNodeToNearestRoot($createColumnsNode().append(left, right));
+      left.selectStart();
+    });
+    editor.focus();
+  };
+
+  /** Sets the width of the column the cursor is in; the other column gets the rest. */
+  const setColumnWidth = (width: number) => {
+    if (Number.isNaN(width)) return setWidthDraft(columnWidthNow);
+    const percent = columnWidth(width);
+    setWidthDraft(String(percent));
+    editor.update(() => {
+      const column = $selectedColumn();
+      const columns = column?.getParent();
+      if (column && $isColumnsNode(columns)) columns.setWidth(column.getIndexWithinParent() === 0 ? percent : 100 - percent);
+    });
+  };
+
+  const toggleShade = () =>
+    editor.update(() => {
+      const column = $selectedColumn();
+      column?.setShaded(!column.isShaded());
+    });
 
   const toggleList = (type: "bullet" | "number") => {
     if (state.list === type) editor.dispatchCommand(REMOVE_LIST_COMMAND, undefined);
@@ -272,7 +342,58 @@ export default function ToolbarPlugin() {
             Alt text
           </Button>
         )}
+        <span aria-hidden className="mx-1 h-5 w-px bg-border" />
+        <Toggle aria-label="Columns" title="Columns" pressed={state.column !== null} onPressedChange={toggleColumns}>
+          <ColumnsIcon />
+        </Toggle>
       </div>
+      {state.column && (
+        <div role="group" aria-label="Column" className="flex flex-wrap items-center gap-1 border-t p-1">
+          <span className="px-2 text-sm text-muted-foreground">Column width</span>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Narrow this column"
+            title="Narrow this column"
+            disabled={state.column.width <= MIN_COLUMN_WIDTH}
+            onClick={() => setColumnWidth(state.column!.width - 5)}
+          >
+            <MinusIcon />
+          </Button>
+          <Input
+            aria-label="Column width (%)"
+            title={`Column width (${MIN_COLUMN_WIDTH}–${MAX_COLUMN_WIDTH}%)`}
+            inputMode="numeric"
+            className="h-8 w-12 px-1 text-center"
+            value={widthDraft}
+            onChange={(event) => setWidthDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter") return;
+              event.preventDefault();
+              setColumnWidth(parseInt(widthDraft, 10));
+            }}
+            onBlur={() => widthDraft !== columnWidthNow && setColumnWidth(parseInt(widthDraft, 10))}
+          />
+          <span aria-hidden className="text-sm">
+            %
+          </span>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Widen this column"
+            title="Widen this column"
+            disabled={state.column.width >= MAX_COLUMN_WIDTH}
+            onClick={() => setColumnWidth(state.column!.width + 5)}
+          >
+            <PlusIcon />
+          </Button>
+          <span aria-hidden className="mx-1 h-5 w-px bg-border" />
+          <Toggle aria-label="Shade this column" title="Shade this column" pressed={state.column.shaded} onPressedChange={toggleShade}>
+            <PaintBucketIcon />
+            Shade
+          </Toggle>
+        </div>
+      )}
       {linkDraft !== null && (
         <form
           aria-label="Link"

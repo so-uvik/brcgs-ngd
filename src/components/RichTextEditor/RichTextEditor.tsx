@@ -41,8 +41,9 @@ export default function RichTextEditor({ content, legacyHtml, images, editorRef,
     >
       <div className="rounded-md border">
         <ToolbarPlugin />
+        {/* text-base, as in RichTextViewer: the font-size dial must mean the same here and on the Home tab. */}
         <RichTextPlugin
-          contentEditable={<ContentEditable aria-label="Home page content" className="min-h-80 p-4 outline-none" />}
+          contentEditable={<ContentEditable aria-label="Home page content" className="min-h-80 p-4 text-base outline-none" />}
           ErrorBoundary={LexicalErrorBoundary}
         />
       </div>

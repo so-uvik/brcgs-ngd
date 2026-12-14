@@ -15,14 +15,21 @@ import { $generateNodesFromDOM } from "@lexical/html";
 import { LinkNode } from "@lexical/link";
 import { ListItemNode, ListNode } from "@lexical/list";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
+import { HeadingNode } from "@lexical/rich-text";
 import { mergeRegister } from "@lexical/utils";
+import { allowedTextStyle } from "./fontSize";
 import { ImageNode } from "./ImageNode";
 
 /** Shared by the editor and the viewer, so users see exactly what the admin saw. */
-export const contentNodes = [ListNode, ListItemNode, LinkNode, ImageNode];
+export const contentNodes = [HeadingNode, ListNode, ListItemNode, LinkNode, ImageNode];
 
 export const contentTheme: EditorThemeClasses = {
   paragraph: "mb-3",
+  heading: {
+    h1: "mb-3 text-3xl font-bold",
+    h2: "mb-3 text-2xl font-bold",
+    h3: "mb-3 text-xl font-semibold",
+  },
   list: {
     ul: "mb-3 ml-6 list-disc",
     ol: "mb-3 ml-6 list-decimal",
@@ -45,9 +52,9 @@ function isExternal(url: string) {
 
 /**
  * Keeps content within what the toolbar offers, however it got in (typed, pasted or old HTML):
- * removes other text formats, inline styles (colours, fonts) and paragraph alignment, and makes
- * links to other sites open in a new tab. Unsupported blocks such as headings already become
- * paragraphs, because their nodes aren't registered.
+ * removes other text formats, inline styles other than a font size (colours, fonts), and block
+ * alignment; turns headings 4–6 into heading 3; and makes links to other sites open in a new tab.
+ * Other unsupported blocks, such as quotes, already become paragraphs: their nodes aren't registered.
  */
 export function CleanupPlugin() {
   const [editor] = useLexicalComposerContext();
@@ -56,9 +63,15 @@ export function CleanupPlugin() {
       mergeRegister(
         editor.registerNodeTransform(TextNode, (node) => {
           if (node.getFormat() & ~ALLOWED_TEXT_FORMATS) node.setFormat(node.getFormat() & ALLOWED_TEXT_FORMATS);
-          if (node.getStyle()) node.setStyle("");
+          const style = allowedTextStyle(node.getStyle());
+          if (node.getStyle() !== style) node.setStyle(style);
         }),
         editor.registerNodeTransform(ParagraphNode, (node) => {
+          if (node.getFormatType()) node.setFormat("");
+          if (node.getIndent()) node.setIndent(0);
+        }),
+        editor.registerNodeTransform(HeadingNode, (node) => {
+          if (!["h1", "h2", "h3"].includes(node.getTag())) node.setTag("h3");
           if (node.getFormatType()) node.setFormat("");
           if (node.getIndent()) node.setIndent(0);
         }),

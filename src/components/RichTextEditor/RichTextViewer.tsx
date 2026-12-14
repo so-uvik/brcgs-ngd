@@ -20,7 +20,7 @@ export default function RichTextViewer({ content, legacyHtml }: { content: Seria
         },
       }}
     >
-      <RichTextPlugin contentEditable={<ContentEditable className="outline-none" />} ErrorBoundary={LexicalErrorBoundary} />
+      <RichTextPlugin contentEditable={<ContentEditable className="text-base outline-none" />} ErrorBoundary={LexicalErrorBoundary} />
       <CleanupPlugin />
       {!content && legacyHtml && <LegacyHtmlPlugin html={legacyHtml} />}
     </LexicalComposer>

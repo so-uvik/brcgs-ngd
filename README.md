@@ -15,13 +15,13 @@ npm run dev
 There is no backend: a placeholder in the browser answers the home page calls and forgets everything
 on refresh.
 
-Tests for the save request: `node --test src/views/Administration/HomePage/http/buildSaveForm.test.ts`
+Tests (the save request and the font-size rule): `node --test src/views/Administration/HomePage/http/buildSaveForm.test.ts src/components/RichTextEditor/fontSize.test.ts`
 
 ## What to copy into the real repo
 
 New:
-- `src/components/RichTextEditor/` – editor, read-only viewer, image node, toolbar.
-- `src/components/ui/` – shadcn alert-dialog, button, input, label, checkbox, dialog, sheet, toast, toggle (skip any you already have).
+- `src/components/RichTextEditor/` – editor, read-only viewer, image node, toolbar (text style Normal/Heading 1–3, font-size dial 8–72 px, bold/italic/underline, lists, link, image).
+- `src/components/ui/` – shadcn alert-dialog, button, input, label, checkbox, dialog, select, sheet, toast, toggle (skip any you already have).
 - `src/views/Administration/HomePage/EditHomePageSheet/`
 - `src/views/Administration/HomePage/http/homePageApi.ts`, `buildSaveForm.ts` (+ its test)
 - `src/views/Administration/HomePage/http/fakeHomePageBackend.ts` – development only; delete it and its
@@ -39,7 +39,7 @@ Changed:
 - `src/views/HomeManagement/Index.tsx` – shows the content with the viewer instead of raw HTML.
 - `homePageApi.ts` sends the save as `multipart/form-data`: `axiosApi` defaults to JSON, and axios would
   otherwise turn the form into JSON and drop the image files.
-- `package.json` – adds `@lexical/link`, `@lexical/list` and `@lexical/utils`; TypeScript 7.
+- `package.json` – adds `@lexical/link`, `@lexical/list`, `@lexical/selection` and `@lexical/utils`; TypeScript 7.
 
 Messages use the app's `Toast` component (`components/Toast`). The "saved" one is shown by the Home Page table, passed up through `<Outlet context>`, because the editor closes as it saves.
 

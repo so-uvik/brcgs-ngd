@@ -16,6 +16,12 @@ export interface HomePage {
   /** The page's old HTML, sent only while `content` is null. */
   legacyHtml: string | null;
 }
+export interface HomePageContents {
+  title: string;
+  content: SerializedEditorState | null;
+  notice: string;
+ 
+}
 
 /** Old pages carry their notice inside the HTML; move it into `notice`, as the new editor keeps it apart. */
 function withLegacyNotice(page: HomePage): HomePage {
@@ -31,11 +37,22 @@ function withLegacyNotice(page: HomePage): HomePage {
   return { ...page, notice, legacyHtml: doc.body.innerHTML };
 }
 
-/** For the admin editing a page. */
+
 export async function getHomePage(id: string): Promise<HomePage> {
-  const { data } = await axiosApi.get<HomePage>(`${HOME_PAGE}/${id}`);
+ 
+    const { data } = await axiosApi.get<HomePage>(`${HOME_PAGE}/${id}`);
+  
   return withLegacyNotice(data);
 }
+
+export async function getHomePageNew(id: string) {
+  //const { data } = await axiosApi.get<HomePage>(`${HOME_PAGE}/${id}`);
+ const { data } = await axiosApi.get(
+    `${BackendServices.DASHBOARD_SERVICE.DASHBOARD}/getHomePageById/${id}`
+  );
+ // return withLegacyNotice(data);
+}
+
 
 /** The signed-in user's page, for the Home tab. */
 export async function getMyHomePage(): Promise<HomePage> {
@@ -43,10 +60,13 @@ export async function getMyHomePage(): Promise<HomePage> {
   return withLegacyNotice(data);
 }
 
-/** Saves the page; it goes live straight away. See buildSaveForm for the request body. */
 export async function saveHomePage(id: string, content: SerializedEditorState, notice: string, images: Map<string, File>) {
-  // axiosApi defaults to JSON, which makes axios turn FormData into JSON and drop the image files.
-  await axiosApi.put(`${HOME_PAGE}/${id}`, buildSaveForm(content, notice, images), {
+ 
+  const form = buildSaveForm(content, notice, images,id);
+
+  const response = await axiosApi.put(
+          `${BackendServices.DASHBOARD_SERVICE.DASHBOARD}/SaveHomePage`
+       , buildSaveForm(content, notice, images,id), {
     headers: { "Content-Type": "multipart/form-data" },
   });
 }

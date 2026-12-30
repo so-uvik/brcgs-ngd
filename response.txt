@@ -1,7 +1,5 @@
 {
-    "content": {
-        "homepageId": "d1d0f4fc-5dda-4851-a5b7-39e1ad156934",
-        "content": "",
-        "notice": null
-    }
+    "homepageId": "3f9c8538-1cc7-4267-bcdc-70c3b754dce5",
+    "content": "{\r\n  \"root\": {\r\n    \"children\": [\r\n      {\r\n        \"children\": [\r\n          {\r\n            \"type\": \"image\",\r\n            \"version\": 1,\r\n            \"alt\": \"\",\r\n            \"width\": 1036,\r\n            \"height\": 982,\r\n            \"assetId\": \"31d3c5d0-8554-457b-8aa1-73e56287d0c1\",\r\n            \"src\": \"https://sangddevaudits.blob.core.windows.net/documents/richTextboxEditor/CB/1/31d3c5d0-8554-457b-8aa1-73e56287d0c1/Screenshot%202026-07-27%20184053.png\%22\r\n          },\r\n          {\r\n            \"type\": \"image\",\r\n            \"version\": 1,\r\n            \"alt\": \"\",\r\n            \"width\": 1341,\r\n            \"height\": 903,\r\n            \"assetId\": \"52a5db96-1014-4452-b775-677edb1737aa\",\r\n            \"src\": \"https://sangddevaudits.blob.core.windows.net/documents/richTextboxEditor/CB/1/52a5db96-1014-4452-b775-677edb1737aa/Screenshot%202026-08-06%20124152.png\%22\r\n          }\r\n        ],\r\n        \"direction\": null,\r\n        \"format\": \"\",\r\n        \"indent\": 0,\r\n        \"textFormat\": 0,\r\n        \"textStyle\": \"\",\r\n        \"type\": \"paragraph\",\r\n        \"version\": 1\r\n      }\r\n    ],\r\n    \"direction\": null,\r\n    \"format\": \"\",\r\n    \"indent\": 0,\r\n    \"type\": \"root\",\r\n    \"version\": 1\r\n  }\r\n}",
+    "notice": "Test"
 }

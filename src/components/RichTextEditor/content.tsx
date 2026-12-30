@@ -1,11 +1,7 @@
 import { useEffect } from "react";
 import {
   $createParagraphNode,
-  $getRoot,
-  $insertNodes,
   $isRootNode,
-  $setSelection,
-  HISTORY_MERGE_TAG,
   IS_BOLD,
   IS_ITALIC,
   IS_UNDERLINE,
@@ -13,7 +9,6 @@ import {
   TextNode,
   type EditorThemeClasses,
 } from "lexical";
-import { $generateNodesFromDOM } from "@lexical/html";
 import { LinkNode } from "@lexical/link";
 import { ListItemNode, ListNode } from "@lexical/list";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
@@ -57,7 +52,7 @@ function isExternal(url: string) {
 }
 
 /**
- * Keeps content within what the toolbar offers, however it got in (typed, pasted or old HTML):
+ * Keeps content within what the toolbar offers, however it got in (typed or pasted):
  * removes other text formats, inline styles other than a font size (colours, fonts), and block
  * alignment; turns headings 4–6 into heading 3; makes links to other sites open in a new tab; and keeps
  * columns as two columns at the top level (pasted inside a column, or left with one, they become plain content).
@@ -99,24 +94,5 @@ export function CleanupPlugin() {
       ),
     [editor],
   );
-  return null;
-}
-
-/** Fills the editor from a page's old HTML. Must come after CleanupPlugin, so the cleanup applies. */
-export function LegacyHtmlPlugin({ html }: { html: string }) {
-  const [editor] = useLexicalComposerContext();
-  useEffect(() => {
-    editor.update(
-      () => {
-        const nodes = $generateNodesFromDOM(editor, new DOMParser().parseFromString(html, "text/html"));
-        const root = $getRoot();
-        root.clear().select();
-        $insertNodes(nodes);
-        $setSelection(null);
-      },
-      // Not undoable, and doesn't count as an unsaved change.
-      { tag: HISTORY_MERGE_TAG },
-    );
-  }, [editor, html]);
   return null;
 }

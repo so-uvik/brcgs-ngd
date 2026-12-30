@@ -3,10 +3,10 @@ import { LexicalComposer } from "@lexical/react/LexicalComposer";
 import { ContentEditable } from "@lexical/react/LexicalContentEditable";
 import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
 import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
-import { CleanupPlugin, contentNodes, contentTheme, LegacyHtmlPlugin } from "./content";
+import { CleanupPlugin, contentNodes, contentTheme } from "./content";
 
-/** Shows saved content read-only, or a page's old HTML when it has none yet. */
-export default function RichTextViewer({ content, legacyHtml }: { content: SerializedEditorState | null; legacyHtml: string | null }) {
+/** Shows saved content read-only; empty for a page that has none yet. */
+export default function RichTextViewer({ content }: { content: SerializedEditorState | null }) {
   return (
     <LexicalComposer
       initialConfig={{
@@ -22,7 +22,6 @@ export default function RichTextViewer({ content, legacyHtml }: { content: Seria
     >
       <RichTextPlugin contentEditable={<ContentEditable className="text-base outline-none" />} ErrorBoundary={LexicalErrorBoundary} />
       <CleanupPlugin />
-      {!content && legacyHtml && <LegacyHtmlPlugin html={legacyHtml} />}
     </LexicalComposer>
   );
 }

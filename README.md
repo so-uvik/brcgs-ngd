@@ -12,10 +12,10 @@ npm run dev
 ```
 
 `--ignore-scripts` skips the husky `prepare` script, which expects the real repo's folders.
-There is no backend: a placeholder in the browser answers the home page calls and forgets everything
-on refresh.
+This folder has no backend: a placeholder in the browser (`fakeHomePageBackend.ts`, loaded by `main.tsx`)
+answers the home page calls and forgets everything on refresh.
 
-Tests (the save request, the font-size rule and the column width rule): `node --test src/views/Administration/HomePage/http/buildSaveForm.test.ts src/components/RichTextEditor/fontSize.test.ts src/components/RichTextEditor/ColumnsNode.test.ts`
+Tests (the save request, reading a page, the font-size rule and the column width rule): `node --test src/views/Administration/HomePage/http/buildSaveForm.test.ts src/views/Administration/HomePage/http/parseHomePage.test.ts src/components/RichTextEditor/fontSize.test.ts src/components/RichTextEditor/ColumnsNode.test.ts`
 
 ## What to copy into the real repo
 
@@ -23,19 +23,19 @@ New:
 - `src/components/RichTextEditor/` – editor, read-only viewer, image node, columns, toolbar (text style Normal/Heading 1–3, font-size dial 8–72 px, bold/italic/underline, lists, link, image, two columns with a width dial of 15–85% and an optional shaded background).
 - `src/components/ui/` – shadcn alert-dialog, button, input, label, checkbox, dialog, select, sheet, toast, toggle (skip any you already have).
 - `src/views/Administration/HomePage/EditHomePageSheet/`
-- `src/views/Administration/HomePage/http/homePageApi.ts`, `buildSaveForm.ts` (+ its test)
-- `src/views/Administration/HomePage/http/fakeHomePageBackend.ts` – development only; delete it and its
-  import in `homePageApi.ts` once the endpoints below exist.
+- `src/views/Administration/HomePage/http/homePageApi.ts`, `buildSaveForm.ts` and `parseHomePage.ts` (+ their tests)
+
+If you copied an earlier version, delete `http/fakeHomePageBackend.ts` from the real repo, and `HOME_PAGE` from
+`src/components/Api/BackendService.ts` unless something else there uses it.
 
 Changed:
-- `src/components/Api/BackendService.ts` – `HOME_PAGE` on DashboardService.
 - `src/views/Administration/HomePage/index.tsx` – `edit/:id` route for the Sheet.
 - `src/views/Administration/HomePage/DashboardTable/index.tsx` – `<Outlet />` for the Sheet, and each row's
   `id` from `homepageId` (lowercase "p", as the real list returns it). Replace the whole file: it no longer
   calls a `getHomePageColumns` function.
 - `.../DashboardTable/models/HomePageRow.ts` – adds `id` (a GUID string).
 - `.../DashboardTable/models/HomePageColumns.tsx` – the title is a React Router `Link` to `edit/:id`
-  (the repo's `LinkText` doesn't navigate there).
+  (the repo's `LinkText` doesn't navigate there). It passes the title to the editor, as the backend sends none.
 - `src/views/HomeManagement/Index.tsx` – shows the content with the viewer instead of raw HTML.
 - `homePageApi.ts` sends the save as `multipart/form-data`: `axiosApi` defaults to JSON, and axios would
   otherwise turn the form into JSON and drop the image files.
@@ -46,31 +46,32 @@ Messages use the app's `Toast` component (`components/Toast`). The "saved" one i
 Stand-ins for files this folder doesn't have (don't copy these): `src/App.tsx`, `src/main.tsx`,
 `ContentPage`, `Paths`, `Common/Tab`, `DataTable`, `Authentication/Auth.ts`,
 `PublicDirectory/components/LoadingOverlay.tsx`, `Dashboard/DashboardTable`, `DashboardNew`, `DashboardEdit`,
-`getAdminHomePageDetailed.ts`, the Vite/TS config, and what the real `Api/Axios.ts`
+`getAdminHomePageDetailed.ts`, `fakeHomePageBackend.ts`, the Vite/TS config, and what the real `Api/Axios.ts`
 imports: `Api/ContentType.ts`, `Api/HttpStatus.ts`, `Api/getErrorMessage.ts`, `components/App/App.ts`,
 `store/error/actions/setError.ts`.
 
-## Backend contract (ASP.NET, to build)
+## Backend routes (ASP.NET)
 
-All under `DashboardService/api/HomePage`.
-
-**`GET /{id}`** (admin) and **`GET /mine`** (the signed-in user's page) return:
+**`GET DashboardService/api/dashboard/getHomePageById/{id}`** (admin) and
+**`GET UserService/api/User/getUserHomePage`** (the signed-in user's page) return the page below. It is
+read with or without the outer `content`.
 
 ```json
-{ "title": "…", "content": { "root": … } | null, "notice": "…", "legacyHtml": "…" | null }
+{ "content": { "homepageId": "…", "content": "{ \"root\": … }", "notice": "…" | null } }
 ```
 
-- `content` is Lexical JSON. Before returning it, give each `image` node a `src`: a read-only SAS URL
-  for its blob, valid for about an hour (requests use a bearer token, so `<img>` can't authenticate).
-- `legacyHtml` is the page's old HTML, only while `content` is null. The frontend converts it and moves
-  the `#notice-banner` text into the notice field.
+- The inner `content` is Lexical JSON as text, or `""` for a page nobody has saved yet.
+- Each `image` node needs its `assetId`, or the page can't be saved again, and a `sasUrl`: a read-only SAS
+  URL for its blob, valid for about an hour (requests use a bearer token, so `<img>` can't authenticate).
+  Without a `sasUrl` the image shows as broken: the storage account refuses `src`, the plain blob address.
 
-**`PUT /{id}`** – `multipart/form-data`:
+**`PUT DashboardService/api/dashboard/SaveHomePage`** – `multipart/form-data`:
+- `id`: the page's `homepageId`.
 - `content`: Lexical JSON as a string. Each image node has either `assetId` (already stored) or
-  `upload` naming a file part (new). `src` is never sent. Look for image nodes at any depth: they can
-  sit inside lists and columns.
+  `upload` naming a file part (new). `src` is never sent, so a stored image's address has to be kept or
+  looked up by its `assetId`. Look for image nodes at any depth: they can sit inside lists and columns.
 - `notice`: plain text, "" for none.
-- `image-1`, `image-2`, …: the new files.
+- `image-<uuid>`: one part per new file.
 
 On save:
 1. Check each file: PNG or JPEG by its first bytes, at most 5 MB; every `upload` has a part. Put

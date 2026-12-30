@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useOutletContext, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import type { LexicalEditor } from "lexical";
 import {
   AlertDialog,
@@ -22,6 +22,8 @@ import { getHomePage, saveHomePage, type HomePage } from "../http/homePageApi";
 /** Opened by the route `edit/:id` under the Home Page table. */
 export default function EditHomePageSheet() {
   const { id = "" } = useParams();
+  // The backend sends no title, so the table's link passes it; a pasted address has none.
+  const title: string = useLocation().state?.title ?? "home page";
   // From the table's <Outlet>: the table shows the toast, as this sheet closes on save.
   const showSaved = useOutletContext<(message: string) => void>();
   const navigate = useNavigate();
@@ -74,7 +76,7 @@ export default function EditHomePageSheet() {
       return;
     }
     // Outside the try: only a failed request may show "Saving failed".
-    showSaved(`“${page!.title}” saved. Users see it after refreshing.`);
+    showSaved(`“${title}” saved. Users see it after refreshing.`);
     leave();
   };
 
@@ -87,7 +89,7 @@ export default function EditHomePageSheet() {
     <Sheet open onOpenChange={(open) => !open && close()}>
       <SheetContent side="right" className="w-full data-[side=right]:sm:max-w-4xl">
         <SheetHeader>
-          <SheetTitle>{page ? `Edit: ${page.title}` : "Edit home page"}</SheetTitle>
+          <SheetTitle>Edit: {title}</SheetTitle>
           <SheetDescription>Saving publishes the page straight away.</SheetDescription>
         </SheetHeader>
 
@@ -114,7 +116,6 @@ export default function EditHomePageSheet() {
               </div>
               <RichTextEditor
                 content={page.content}
-                legacyHtml={page.legacyHtml}
                 images={images}
                 editorRef={editorRef}
                 onChange={changed}

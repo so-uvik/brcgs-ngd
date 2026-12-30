@@ -82,8 +82,6 @@ class NotificationService extends BackendService {
 class DashboardService extends BackendService {
   readonly DASHBOARD: string = `${this.root}/dashboard`;
 
-  readonly HOME_PAGE: string = `${this.root}/HomePage`;
-
   constructor() {
     super("/DashboardService/api");
   }

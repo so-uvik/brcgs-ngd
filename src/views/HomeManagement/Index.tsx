@@ -31,7 +31,7 @@ const HomeManagement = () => {
               </button>
             </div>
           )}
-          <RichTextViewer content={page.content} legacyHtml={page.legacyHtml} />
+          <RichTextViewer content={page.content} />
         </div>
       )}
     </ContentPage>

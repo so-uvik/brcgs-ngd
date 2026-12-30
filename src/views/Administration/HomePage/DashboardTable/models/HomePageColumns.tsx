@@ -11,7 +11,11 @@ const homePageColumns: Column<HomePageRow>[] = [
     title: "Title",
     // A router Link, not LinkText: LinkText doesn't navigate to the edit route.
     render: (data) => (
-      <Link to={`${PATH_ADMINISTRATION}/home/edit/${data.id}`} className="font-medium underline underline-offset-4">
+      <Link
+        to={`${PATH_ADMINISTRATION}/home/edit/${data.id}`}
+        state={{ title: data.title }}
+        className="font-medium underline underline-offset-4"
+      >
         {data.title}
       </Link>
     ),

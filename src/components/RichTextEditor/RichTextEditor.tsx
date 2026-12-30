@@ -9,7 +9,7 @@ import { ListPlugin } from "@lexical/react/LexicalListPlugin";
 import { OnChangePlugin } from "@lexical/react/LexicalOnChangePlugin";
 import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
 import ColumnsPlugin from "./ColumnsPlugin";
-import { CleanupPlugin, contentNodes, contentTheme, LegacyHtmlPlugin } from "./content";
+import { CleanupPlugin, contentNodes, contentTheme } from "./content";
 import ImagePlugin from "./ImagePlugin";
 import OpenLinkPlugin from "./OpenLinkPlugin";
 import ToolbarPlugin from "./ToolbarPlugin";
@@ -17,8 +17,6 @@ import ToolbarPlugin from "./ToolbarPlugin";
 export interface RichTextEditorProps {
   /** Saved content, or null for a page that has none yet. */
   content: SerializedEditorState | null;
-  /** A page's old HTML, used only when it has no saved content. */
-  legacyHtml: string | null;
   /** New images' files by object URL; see ImagePlugin. */
   images: Map<string, File>;
   /** Gives the parent the editor, to read its content when saving. */
@@ -27,7 +25,7 @@ export interface RichTextEditorProps {
   onChange: () => void;
 }
 
-export default function RichTextEditor({ content, legacyHtml, images, editorRef, onChange }: RichTextEditorProps) {
+export default function RichTextEditor({ content, images, editorRef, onChange }: RichTextEditorProps) {
   return (
     <LexicalComposer
       initialConfig={{
@@ -52,7 +50,6 @@ export default function RichTextEditor({ content, legacyHtml, images, editorRef,
       <HistoryPlugin />
       <ListPlugin />
       <CleanupPlugin />
-      {!content && legacyHtml && <LegacyHtmlPlugin html={legacyHtml} />}
       <ImagePlugin images={images} />
       <ColumnsPlugin />
       <OpenLinkPlugin />
